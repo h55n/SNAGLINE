@@ -48,6 +48,7 @@ from snagline.sinks.base import (
     describe_failure,
     make_post_pool,
     redacted_destination,
+    validate_http_url,
     validate_min_severity,
     validate_timeout,
 )
@@ -84,6 +85,11 @@ class WebhookSink:
                 f"url must be a non-empty webhook URL; got {url!r}. "
                 "An empty destination can never deliver, so every alert fails"
             )
+        # A destination that is not http(s) can never deliver either, and the
+        # same fail-open path hides it (issue #1040): scheme-less
+        # (``example.com/hook``), ``javascript:`` and ``ftp://`` are accepted
+        # today and fail on every emit, with no signal at setup time.
+        validate_http_url(url)
         self._timeout = timeout
         validate_timeout(timeout)
         validate_min_severity(min_severity)

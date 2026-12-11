@@ -40,10 +40,15 @@ def test_empty_destination_rejected_at_construction(
     [
         "http://localhost",
         "https://hooks.slack.com/services/T000/B000/secret",
-        "routing-key-1234",
     ],
 )
 def test_valid_destination_accepted(
     make_sink: Callable[[str], AlertSink], destination: str
 ) -> None:
     make_sink(destination)
+
+
+def test_pagerduty_routing_key_is_still_a_valid_destination() -> None:
+    # A routing key is not a URL; only the URL sinks gain the http(s) check
+    # (issue #1040).
+    PagerDutySink("routing-key-1234")

@@ -120,6 +120,37 @@ def validate_timeout(timeout: float) -> None:
         )
 
 
+_HTTP_SCHEMES = frozenset({"http", "https"})
+
+
+def validate_http_url(url: str, *, field: str = "url") -> None:
+    """Reject a destination that could never deliver an HTTP POST (issue #1040).
+
+    A sink validates its destination once, at construction, and then only ever
+    fails inside ``emit``, where the Monitor's fail-open wrapper swallows the
+    error. A scheme-less (``example.com/hook``), ``javascript:`` or ``ftp://``
+    URL is therefore accepted silently and never delivers, so reject it at
+    setup time, where the operator is still looking. The message names the
+    scheme and host rather than echoing the URL, which is the credential
+    (issue #390).
+    """
+    if not isinstance(url, str):
+        raise TypeError(f"{field} must be a str; got {type(url).__name__}")
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        raise ValueError(
+            f"{field} must be an http or https URL; "
+            "got a destination urlsplit cannot parse"
+        ) from None
+    if parts.scheme not in _HTTP_SCHEMES or not parts.hostname:
+        raise ValueError(
+            f"{field} must be an http or https URL; "
+            f"got scheme {parts.scheme or None!r} "
+            f"and hostname {parts.hostname or None!r}"
+        )
+
+
 def format_sink_repr(type_name: str, **fields: object) -> str:
     """Build a compact, secret-free ``__repr__`` for a sink (issue #463).
 
